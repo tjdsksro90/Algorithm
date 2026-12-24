@@ -103,7 +103,8 @@ jobs:
 
       # 남은 개수가 3개일 때, 그리고 마지막 파일이 올라간 날에 이슈로 알림 (GitHub 메일/앱 알림)
       - name: 대기열 알림
-        if: steps.commit.outputs.left == '3' || steps.commit.outputs.left == '0' || inputs.test_notify
+        # left가 비어 있으면(건너뜀/대기열 없음) null == '0'이 참으로 계산되는 문제가 있어서, 값이 있을 때만 비교
+        if: (steps.commit.outputs.left != '' && (steps.commit.outputs.left == '3' || steps.commit.outputs.left == '0')) || inputs.test_notify == true
         env:
           GH_TOKEN: ${{ github.token }}
           LEFT: ${{ steps.commit.outputs.left }}
@@ -111,6 +112,10 @@ jobs:
           TEST: ${{ inputs.test_notify }}
         run: |
           today=$(date '+%Y-%m-%d')
+          if [ "$TEST" != 'true' ] && [ -z "$LEFT" ]; then
+            echo '오늘 올라간 파일이 없어서 알림을 보내지 않습니다.'
+            exit 0
+          fi
           if [ "$TEST" = 'true' ]; then
             title="[테스트] 대기열 알림이 잘 오는지 확인"
             body="알림 테스트예요. 이 메시지가 보이면 대기열 알림이 정상이에요. 이 이슈는 닫아도 돼요."
